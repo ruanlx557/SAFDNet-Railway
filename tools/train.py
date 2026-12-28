@@ -177,6 +177,17 @@ def main():
         last_epoch=last_epoch, optim_cfg=cfg.OPTIMIZATION
     )
 
+    epoch_validation = None
+    if (not dist_train and cfg.DATA_CONFIG.DATASET == 'VELDataset'
+            and cfg.get('VEL_VALIDATION', {}).get('EVERY_EPOCH', False)):
+        from train_utils.vel_validation import VELEpochValidation
+        _, val_loader, _ = build_dataloader(
+            dataset_cfg=cfg.DATA_CONFIG, class_names=cfg.CLASS_NAMES,
+            batch_size=args.batch_size, dist=False, workers=args.workers,
+            logger=logger, training=False
+        )
+        epoch_validation = VELEpochValidation(cfg, args, val_loader, logger)
+
     # -----------------------start training---------------------------
     logger.info('**********************Start training %s/%s(%s)**********************'
                 % (cfg.EXP_GROUP_PATH, cfg.TAG, args.extra_tag))
@@ -205,7 +216,7 @@ def main():
         use_logger_to_record=not args.use_tqdm_to_record,
         show_gpu_stat=not args.wo_gpu_stat,
         use_amp=args.use_amp,
-        cfg=cfg
+        cfg=cfg, on_epoch_end=epoch_validation
     )
 
     if hasattr(train_set, 'use_shared_memory') and train_set.use_shared_memory:
@@ -213,6 +224,11 @@ def main():
 
     logger.info('**********************End training %s/%s(%s)**********************\n\n\n'
                 % (cfg.EXP_GROUP_PATH, cfg.TAG, args.extra_tag))
+
+    if epoch_validation is not None:
+        epoch_validation.summary()
+        tb_log.close()
+        return  # The final epoch has already been evaluated.
 
     logger.info('**********************Start evaluation %s/%s(%s)**********************' %
                 (cfg.EXP_GROUP_PATH, cfg.TAG, args.extra_tag))

@@ -1,0 +1,41 @@
+# VEL 6350 Step 1 clean baseline. Inherit the official eight code weights.
+_BASE_CONFIG_: cfgs/safdnet_models/safdnet_1f_1x_waymo.yaml
+CLASS_NAMES: [people, rock]
+VEL_VALIDATION:
+    EVERY_EPOCH: True
+    BEST_METRIC: "VEL/mAP@0.50"
+DATA_CONFIG:
+    _BASE_CONFIG_: cfgs/dataset_configs/vel_6350.yaml
+
+MODEL:
+    BACKBONE_3D:
+        GROUP_CLASS_NAMES: [[people], [rock]]
+        GREOUP_POOLING_KERNEL_SIZE: [3, 3, 3]
+        FG_THRESHOLD: 0.25
+        FEATMAP_STRIDE: 8
+    DENSE_HEAD:
+        CLASS_NAMES_EACH_HEAD: [[people], [rock]]
+        TARGET_ASSIGNER_CONFIG:
+            MIN_RADIUS: 1
+        POST_PROCESSING:
+            SCORE_THRESH: 0.1
+            POST_CENTER_LIMIT_RANGE: [0.0, -15.0, -5.0, 200.0, 15.0, 5.0]
+            USE_IOU_TO_RECTIFY_SCORE: True
+            IOU_RECTIFIER: [0.50, 0.35]
+            NMS_CONFIG:
+                NMS_TYPE: class_specific_nms
+                NMS_THRESH: [0.40, 0.30]
+                NMS_PRE_MAXSIZE: [1024, 1024]
+                NMS_POST_MAXSIZE: [200, 200]
+    POST_PROCESSING:
+        EVAL_METRIC: vel
+
+OPTIMIZATION:
+    BATCH_SIZE_PER_GPU: 4
+    NUM_EPOCHS: 36
+    LR: 0.003
+
+HOOK:
+    DisableAugmentationHook:
+        DISABLE_AUG_LIST: [gt_sampling]
+        NUM_LAST_EPOCHS: 6

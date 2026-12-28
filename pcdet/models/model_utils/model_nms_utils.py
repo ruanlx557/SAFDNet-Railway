@@ -95,10 +95,10 @@ def class_specific_nms(box_scores, box_preds, box_labels, nms_config, score_thre
             keep_idx, _ = getattr(iou3d_nms_utils, 'nms_gpu')(
                 curr_boxes_for_nms[:, :7], curr_box_scores_nms,
                 thresh=nms_config.NMS_THRESH[k],
-                pre_maxsize=nms_config.NMS_PRE_MAXSIZE[k],
-                post_max_size=nms_config.NMS_POST_MAXSIZE[k]
+                pre_maxsize=nms_config.NMS_PRE_MAXSIZE[k]
             )
-            curr_selected = curr_idx[keep_idx]
+            # nms_gpu only enforces the pre-NMS limit.
+            curr_selected = curr_idx[keep_idx[:nms_config.NMS_POST_MAXSIZE[k]]]
             selected.append(curr_selected)
     if len(selected) != 0:
         selected = torch.cat(selected)

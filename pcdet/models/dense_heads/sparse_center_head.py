@@ -178,7 +178,7 @@ class SparseCenterHead(nn.Module):
                 for idx, name in enumerate(gt_class_names):
                     if name not in cur_class_names:
                         continue
-                    temp_box = cur_gt_boxes[idx]
+                    temp_box = cur_gt_boxes[idx].clone()  # Local class IDs must not mutate global GT.
                     temp_box[-1] = cur_class_names.index(name) + 1
                     gt_boxes_single_head.append(temp_box[None, :])
 
@@ -320,7 +320,9 @@ class SparseCenterHead(nn.Module):
         self.forward_ret_dict['spatial_indices'] = spatial_indices
 
         if self.training:
-            target_dicts = self.assign_targets(data_dict['gt_boxes'], x.spatial_shape[-2:], spatial_indices)
+            # spconv indices are [batch, y, x]. Target limits are in (x, y) order.
+            height, width = x.spatial_shape[-2:]
+            target_dicts = self.assign_targets(data_dict['gt_boxes'], (width, height), spatial_indices)
             self.forward_ret_dict['target_dicts'] = target_dicts
         else:
             data_dict['final_box_dicts'] = self.generate_predicted_boxes(data_dict['batch_size'], pred_dicts, spatial_indices)

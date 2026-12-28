@@ -92,6 +92,10 @@ def boxes_aligned_iou3d_gpu(boxes_a, boxes_b):
     assert boxes_a.shape[0] == boxes_b.shape[0]
     assert boxes_a.shape[1] == boxes_b.shape[1] == 7
 
+    # A per-class head can have no positives in a frame. Never launch zero CUDA blocks.
+    if boxes_a.shape[0] == 0:
+        return boxes_a.new_empty((0, 1))
+
     # height overlap
     boxes_a_height_max = (boxes_a[:, 2] + boxes_a[:, 5] / 2).view(-1, 1)
     boxes_a_height_min = (boxes_a[:, 2] - boxes_a[:, 5] / 2).view(-1, 1)

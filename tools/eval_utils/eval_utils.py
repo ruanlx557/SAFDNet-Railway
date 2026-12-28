@@ -7,8 +7,7 @@ import tqdm
 
 from pcdet.models import load_data_to_gpu
 from pcdet.utils import common_utils
-from waymo_open_dataset import label_pb2
-from waymo_open_dataset.protos import metrics_pb2
+
 
 
 def statistics_info(cfg, ret_dict, metric, disp_dict):
@@ -22,6 +21,9 @@ def statistics_info(cfg, ret_dict, metric, disp_dict):
 
 
 def convert_pkl_file_to_bin(result_dir, results=None):
+    from waymo_open_dataset import label_pb2
+    from waymo_open_dataset.protos import metrics_pb2
+
     if results is None:
         f = open(result_dir / 'result.pkl','rb')
         results = pickle.load(f)
@@ -148,7 +150,8 @@ def eval_one_epoch(cfg, args, model, dataloader, epoch_id, logger, dist_test=Fal
     model.eval()
 
     if cfg.LOCAL_RANK == 0:
-        progress_bar = tqdm.tqdm(total=len(dataloader), leave=True, desc='eval', dynamic_ncols=True)
+        progress_bar = tqdm.tqdm(total=len(dataloader), leave=True, desc='eval',
+                                 dynamic_ncols=True, disable=None)
     start_time = time.time()
     for i, batch_dict in enumerate(dataloader):
         load_data_to_gpu(batch_dict)
@@ -174,6 +177,8 @@ def eval_one_epoch(cfg, args, model, dataloader, epoch_id, logger, dist_test=Fal
         )
         det_annos += annos
         if cfg.LOCAL_RANK == 0:
+            if progress_bar.disable and (i + 1) % 100 == 0:
+                logger.info('[PROGRESS] Validation batches %d/%d', i + 1, len(dataloader))
             progress_bar.set_postfix(disp_dict)
             progress_bar.update()
 

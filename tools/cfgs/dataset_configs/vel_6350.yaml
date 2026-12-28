@@ -1,0 +1,45 @@
+DATASET: VELDataset
+DATA_PATH: /data1/rlx/processed/vel/6350/SAFDNet
+DATA_SPLIT: {train: train, test: val}
+INFO_PATH:
+    train: [custom_infos_train.pkl]
+    test: [custom_infos_val.pkl]
+MAP_CLASS_TO_KITTI: {}
+POINT_CLOUD_RANGE: [0.0, -15.36, -4.0, 202.24, 15.36, 2.0]
+EVAL_RANGE: [0.0, -15.0, -5.0, 200.0, 15.0, 5.0]
+POINTS_TANH_DIM: []
+POINT_FEATURE_ENCODING:
+    encoding_type: absolute_coordinates_encoding
+    used_feature_list: [x, y, z]
+    src_feature_list: [x, y, z]
+
+# Step 1 clean baseline. Keep the original evaluation extent.
+DATA_AUGMENTOR:
+    DISABLE_AUG_LIST: []
+    AUG_CONFIG_LIST:
+        - NAME: gt_sampling
+          USE_ROAD_PLANE: False
+          USE_SHARED_MEMORY: False
+          DB_INFO_PATH: [custom_dbinfos_train.pkl]
+          PREPARE:
+              filter_by_min_points: ['people:5', 'rock:6']
+          SAMPLE_GROUPS: ['people:3', 'rock:2']
+          NUM_POINT_FEATURES: 3
+          REMOVE_EXTRA_WIDTH: [0.1, 0.1, 0.0]
+          LIMIT_WHOLE_SCENE: True
+        - NAME: random_world_flip
+          ALONG_AXIS_LIST: [x]
+        - NAME: random_world_scaling
+          WORLD_SCALE_RANGE: [0.85, 1.15]
+        - NAME: random_world_rotation
+          WORLD_ROT_ANGLE: [-0.087266, 0.087266]
+        - NAME: random_world_translation
+          NOISE_TRANSLATE_STD: [0.2, 0.2, 0.1]
+
+DATA_PROCESSOR:
+    - NAME: mask_points_and_boxes_outside_range
+      REMOVE_OUTSIDE_BOXES: True
+    - NAME: shuffle_points
+      SHUFFLE_ENABLED: {train: True, test: False}
+    - NAME: transform_points_to_voxels_placeholder
+      VOXEL_SIZE: [0.08, 0.08, 0.15]
